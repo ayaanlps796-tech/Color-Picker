@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>AGD Color Picker – Color Picker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+        /* ====== RESET ====== */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top left, #1f2933, transparent 55%), radial-gradient(circle at top right, #111827, transparent 55%), radial-gradient(circle at bottom, #000000, #020617);
+            color: #e5e7eb;
+            padding: 24px;
+            overflow: hidden;
+        }
+        /* ====== FLOATING ORBS (PREMIUM TOUCH) ====== */
+        
+        .orb {
+            position: fixed;
+            border-radius: 999px;
+            filter: blur(40px);
+            opacity: 0.45;
+            mix-blend-mode: screen;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .orb--cyan {
+            width: 260px;
+            height: 260px;
+            background: #22d3ee;
+            top: -60px;
+            left: -40px;
+            animation: float1 18s ease-in-out infinite alternate;
+        }
+        
+        .orb--violet {
+            width: 280px;
+            height: 280px;
+            background: #6366f1;
+            bottom: -80px;
+            right: -40px;
+            animation: float2 22s ease-in-out infinite alternate;
+        }
+        
+        @keyframes float1 {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(40px, 60px);
+            }
+        }
+        
+        @keyframes float2 {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(-40px, -40px);
+            }
+        }
+        /* ====== GLASS CARD (DARK) ====== */
+        
+        .card {
+            width: 100%;
+            max-width: 540px;
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+            background: rgba(15, 23, 42, 0.92);
+            border-radius: 24px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.9);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background: radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.25), transparent 60%), radial-gradient(circle at 100% 100%, rgba(168, 85, 247, 0.22), transparent 60%);
+            opacity: 0.8;
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+        
+        .card-inner {
+            position: relative;
+            z-index: 1;
+        }
+        /* ====== HEADER ====== */
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+        
+        .title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #f9fafb;
+        }
+        
+        .hint {
+            font-size: 0.74rem;
+            opacity: 0.62;
+            color: #9ca3af;
+        }
+        
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            background: radial-gradient(circle at 0 0, #22d3ee, #6366f1);
+            color: #0b1120;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+        }
+        /* ====== PICKER + PREVIEW ====== */
+        
+        .picker-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+            gap: 16px;
+            margin-bottom: 18px;
+            align-items: stretch;
+        }
+        
+        .picker-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            opacity: 0.7;
+            color: #9ca3af;
+        }
+        
+        .color-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 16px;
+            background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.98));
+            border: 1px solid rgba(55, 65, 81, 0.85);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+        
+        .color-input-wrapper input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            border: none;
+            width: 42px;
+            height: 32px;
+            border-radius: 12px;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9), 0 0 0 2px rgba(15, 23, 42, 0.9), 0 0 12px rgba(148, 163, 184, 0.8);
+        }
+        
+        .color-input-wrapper input[type="color"]::-webkit-color-swatch {
+            border-radius: 10px;
+            border: none;
+        }
+        
+        .color-input-wrapper input[type="color"]::-moz-color-swatch {
+            border-radius: 10px;
+            border: none;
+        }
+        /* ====== PREVIEW TILE ====== */
+        
+        .preview {
+            border-radius: 18px;
+            min-height: 92px;
+            border: 1px solid rgba(75, 85, 99, 0.9);
+            overflow: hidden;
+            position: relative;
+            background: radial-gradient(circle at top, #020617, #020617);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+        
+        .preview-main {
+            height: 100%;
+            width: 100%;
+            transition: background 160ms ease-out;
+        }
+        
+        .preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 10% 0, rgba(255, 255, 255, 0.12), transparent 60%), radial-gradient(circle at 80% 120%, rgba(15, 23, 42, 0.9), transparent 60%);
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+        
+        .preview-meta {
+            position: absolute;
+            bottom: 8px;
+            right: 10px;
+            font-size: 0.72rem;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.94);
+            color: #e5e7eb;
+            border: 1px solid rgba(148, 163, 184, 0.5);
+        }
+        /* ====== VALUES LIST ====== */
+        
+        .values {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        
+        .value-chip {
+            padding: 10px 10px;
+            border-radius: 14px;
+            background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.96));
+            border: 1px solid rgba(55, 65, 81, 0.95);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            transition: border 140ms ease, background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(15, 23, 42, 0.95);
+        }
+        
+        .value-chip:hover {
+            border-color: rgba(96, 165, 250, 0.9);
+            transform: translateY(-1px);
+            background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 1));
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.95), 0 0 0 1px rgba(37, 99, 235, 0.6);
+        }
+        
+        .value-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            opacity: 0.6;
+            color: #9ca3af;
+        }
+        
+        .value-text {
+            font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.78rem;
+            color: #e5e7eb;
+        }
+        /* ====== COPY BUTTONS ====== */
+        
+        .actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+        
+        .chip-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .chip {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            border: 1px solid rgba(55, 65, 81, 0.9);
+            background: rgba(15, 23, 42, 0.96);
+            color: #9ca3af;
+        }
+        
+        .btn-primary {
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #22c55e, #22d3ee, #6366f1);
+            color: #020617;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            box-shadow: 0 0 18px rgba(34, 197, 94, 0.65), 0 18px 40px rgba(0, 0, 0, 0.9);
+        }
+        
+        .btn-primary::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.35), transparent 55%);
+            opacity: 0;
+            transition: opacity 140ms ease-out;
+        }
+        
+        .btn-primary:hover::before {
+            opacity: 1;
+        }
+        
+        .btn-primary span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .copy-icon {
+            font-size: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+        /* Toast */
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.98);
+            color: #e5e7eb;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.95);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 160ms ease-out, transform 160ms ease-out;
+            z-index: 50;
+        }
+        
+        .toast.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        .toast-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #22c55e;
+        }
+        /* ====== RESPONSIVE ====== */
+        
+        @media (max-width: 600px) {
+            .card {
+                padding: 18px 16px 16px;
+                border-radius: 20px;
+            }
+            .picker-row {
+                grid-template-columns: 1fr;
+            }
+            .values {
+                grid-template-columns: 1fr;
+            }
+            .actions-row {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+            .btn-primary {
+                justify-content: center;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="orb orb--cyan"></div>
+    <div class="orb orb--violet"></div>
+
+    <div class="card">
+        <div class="card-inner">
+            <header class="header">
+                <div>
+                    <div class="title">AGD Color Picker</div>
+                    <div class="hint">Pick a color · Copy any code</div>
+                </div>
+                <span class="badge">live preview</span>
+            </header>
+
+            <section class="picker-row">
+                <div class="picker-section">
+                    <div class="label">Base color</div>
+                    <div class="color-input-wrapper">
+                        <input id="colorInput" type="color" value="#ff6b6b" />
+                        <div>
+                            <div class="hint">Tap to open system color picker</div>
+                            <div class="hint">HEX · RGB · HSL will update live</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview">
+                    <div id="previewMain" class="preview-main"></div>
+                    <div class="preview-overlay"></div>
+                    <div id="previewMeta" class="preview-meta">#ff6b6b</div>
+                </div>
+            </section>
+
+            <section class="values">
+                <div class="value-chip" data-copy-target="hex">
+                    <div class="value-label">Hex</div>
+                    <div id="hexValue" class="value-text">#ff6b6b</div>
+                </div>
+
+                <div class="value-chip" data-copy-target="rgb">
+                    <div class="value-label">RGB</div>
+                    <div id="rgbValue" class="value-text">rgb(255, 107, 107)</div>
+                </div>
+
+                <div class="value-chip" data-copy-target="hsl">
+                    <div class="value-label">HSL</div>
+                    <div id="hslValue" class="value-text">hsl(0, 100%, 71%)</div>
+                </div>
+            </section>
+
+            <section class="actions-row">
+                <div class="chip-row">
+                    <span class="chip">Click a tile to copy</span>
+                    <span class="chip">HEX · RGB · HSL</span>
+                </div>
+                <button id="copyAllBtn" class="btn-primary">
+          <span class="copy-icon">⧉</span>
+          <span>Copy all</span>
+        </button>
+            </section>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">
+        <span class="toast-dot"></span>
+        <span id="toastText">Copied</span>
+    </div>
+
+    <script>
+        const colorInput = document.getElementById("colorInput");
+        const previewMain = document.getElementById("previewMain");
+        const previewMeta = document.getElementById("previewMeta");
+        const hexValueEl = document.getElementById("hexValue");
+        const rgbValueEl = document.getElementById("rgbValue");
+        const hslValueEl = document.getElementById("hslValue");
+        const copyAllBtn = document.getElementById("copyAllBtn");
+        const toast = document.getElementById("toast");
+        const toastText = document.getElementById("toastText");
+
+        function hexToRgb(hex) {
+            hex = hex.replace("#", "");
+            if (hex.length === 3) {
+                hex = hex.split("").map(c => c + c).join("");
+            }
+            const num = parseInt(hex, 16);
+            const r = (num >> 16) & 255;
+            const g = (num >> 8) & 255;
+            const b = num & 255;
+            return {
+                r,
+                g,
+                b
+            };
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255;
+            g /= 255;
+            b /= 255;
+
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            let h, s;
+            const l = (max + min) / 2;
+
+            if (max === min) {
+                h = s = 0;
+            } else {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r:
+                        h = (g - b) / d + (g < b ? 6 : 0);
+                        break;
+                    case g:
+                        h = (b - r) / d + 2;
+                        break;
+                    case b:
+                        h = (r - g) / d + 4;
+                        break;
+                }
+                h /= 6;
+            }
+
+            h = Math.round(h * 360);
+            s = Math.round(s * 100);
+            const ll = Math.round(l * 100);
+            return {
+                h,
+                s,
+                l: ll
+            };
+        }
+
+        function updateUI(colorHex) {
+            const hex = colorHex.toLowerCase();
+            const {
+                r,
+                g,
+                b
+            } = hexToRgb(hex);
+            const {
+                h,
+                s,
+                l
+            } = rgbToHsl(r, g, b);
+
+            const rgbStr = `rgb(${r}, ${g}, ${b})`;
+            const hslStr = `hsl(${h}, ${s}%, ${l}%)`;
+
+            hexValueEl.textContent = hex;
+            rgbValueEl.textContent = rgbStr;
+            hslValueEl.textContent = hslStr;
+            previewMeta.textContent = hex;
+
+            const gradient = `linear-gradient(135deg, ${hex}, ${hslStr})`;
+            previewMain.style.background = gradient;
+        }
+
+        colorInput.addEventListener("input", (e) => {
+            updateUI(e.target.value);
+        });
+
+        function showToast(message) {
+            toastText.textContent = message;
+            toast.classList.add("visible");
+            setTimeout(() => {
+                toast.classList.remove("visible");
+            }, 1400);
+        }
+
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text); /* modern copy API [web:40][web:43] */
+                showToast("Copied: " + text);
+            } catch (err) {
+                console.error("Clipboard error", err);
+                showToast("Copy failed");
+            }
+        }
+
+        document.querySelectorAll(".value-chip").forEach((chip) => {
+            chip.addEventListener("click", () => {
+                const target = chip.getAttribute("data-copy-target");
+                let text = "";
+                if (target === "hex") text = hexValueEl.textContent;
+                if (target === "rgb") text = rgbValueEl.textContent;
+                if (target === "hsl") text = hslValueEl.textContent;
+                if (text) copyToClipboard(text);
+            });
+        });
+
+        copyAllBtn.addEventListener("click", () => {
+            const bundle = [
+                `HEX: ${hexValueEl.textContent}`,
+                `RGB: ${rgbValueEl.textContent}`,
+                `HSL: ${hslValueEl.textContent}`,
+            ].join(" | ");
+            copyToClipboard(bundle);
+        });
+
+        updateUI(colorInput.value);
+    </script>
+</body>
+
+</html>
